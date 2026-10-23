@@ -16,33 +16,33 @@ body{font-family:"Noto Sans SC",sans-serif;background:#05060a;color:var(--paper)
   background:radial-gradient(70% 55% at 50% 38%,rgba(201,164,92,.10),transparent 70%)}
 /* ── 书 ─────────────────────────────── */
 #book{position:absolute;left:50%;top:50%;width:820px;height:580px;perspective:2600px;
-  transform:translate(-50%,-50%) scale(var(--s,1)) translateX(var(--tx,0));transition:transform .9s cubic-bezier(.3,.1,.2,1)}
+  transform:translate(-50%,-50%) scale(var(--s,1)) translateX(var(--tx,0));transition:transform .55s cubic-bezier(.3,.1,.2,1)}
 .sheet{position:absolute;left:50%;top:0;width:410px;height:580px;transform-origin:left center;
   transform-style:preserve-3d;will-change:transform}
 .sheet.flipped{transform:rotateY(-180deg)}
-/* 翻页动画：中段抬升翘起 + 缓动收势 */
-.sheet.fwd{animation:flipFwd var(--dur,950ms) cubic-bezier(.42,.04,.25,1) both}
-.sheet.bwd{animation:flipBack var(--dur,950ms) cubic-bezier(.42,.04,.25,1) both}
+/* 翻页动画：早抬升、快过页、缓收势 */
+.sheet.fwd{animation:flipFwd var(--dur,420ms) cubic-bezier(.36,.03,.2,1) both}
+.sheet.bwd{animation:flipBack var(--dur,420ms) cubic-bezier(.36,.03,.2,1) both}
 @keyframes flipFwd{
   0%{transform:rotateY(0)}
-  45%{transform:rotateY(-84deg) translateZ(34px)}
+  38%{transform:rotateY(-84deg) translateZ(34px)}
   100%{transform:rotateY(-180deg)}
 }
 @keyframes flipBack{
   0%{transform:rotateY(-180deg)}
-  55%{transform:rotateY(-96deg) translateZ(34px)}
+  46%{transform:rotateY(-96deg) translateZ(34px)}
   100%{transform:rotateY(0)}
 }
 /* 翻动中的纸面光泽：明暗带随页面扫过 */
 .gloss{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;
   background:linear-gradient(100deg,rgba(0,0,0,.30),rgba(0,0,0,0) 42%,rgba(255,252,240,.55) 50%,rgba(0,0,0,0) 58%,rgba(0,0,0,.26))}
-.sheet.fwd .gloss,.sheet.bwd .gloss{animation:gloss var(--dur,950ms) ease both}
-@keyframes gloss{0%{opacity:0}40%{opacity:.85}100%{opacity:0}}
+.sheet.fwd .gloss,.sheet.bwd .gloss{animation:gloss var(--dur,420ms) ease both}
+@keyframes gloss{0%{opacity:0}34%{opacity:.85}100%{opacity:0}}
 /* 掀起页落在右页书脊侧的投影 */
 #cast{position:absolute;top:0;bottom:0;left:50%;width:130px;z-index:400;pointer-events:none;opacity:0;
   background:linear-gradient(90deg,rgba(0,0,0,.32),transparent)}
-#cast.on{animation:cast var(--dur,950ms) ease both}
-@keyframes cast{0%{opacity:0}45%{opacity:1}100%{opacity:0}}
+#cast.on{animation:cast var(--dur,420ms) ease both}
+@keyframes cast{0%{opacity:0}38%{opacity:1}100%{opacity:0}}
 /* 书口纸页毛边（厚度感） */
 .edge{position:absolute;top:7px;bottom:7px;width:8px;border-radius:2px;z-index:1;
   background:repeating-linear-gradient(180deg,#efe9da 0 3px,#b5ae9e 3px 5px);
@@ -434,23 +434,33 @@ body{font-family:"Noto Sans SC",sans-serif;background:#05060a;color:var(--paper)
     if (f === N) setTimeout(() => speak("一口气读到封底啦！本期完 ✦ 明天继续"), 1200);
     const q = $("#q"); if (q && f > 0) setTimeout(() => { try { q.focus(); } catch {} }, 900);
   }
-  function flipTo(target, dur = 950) {
+  const FLIP_MS = 420, FLIP_BACK_MS = 380;
+  /** 翻到目标页：dur 省略时自动定速——单页走完整 420ms，连翻多页按「整段 ≈0.7s」摊到每步（越急越薄）。
+   *  返回这一段的总时长（毫秒），跳转后的落点高亮要用它排队；0 = 没翻（忙 / 同页） */
+  function flipTo(target, dur) {
     target = Math.max(0, Math.min(N, target));
-    if (busy || drag || target === f) return;
+    if (busy || drag || target === f) return 0;
     busy = true;
     const dir = target > f ? 1 : -1;
+    const dist = Math.abs(target - f);
+    const stepDur = dur != null ? dur
+      : dist > 1 ? Math.max(140, Math.min(300, Math.round(700 / dist)))
+      : dir > 0 ? FLIP_MS : FLIP_BACK_MS;
+    let i = 0;
     const step = () => {
       if (f === target) { busy = false; return; }
       const s = dir > 0 ? sheets[f] : sheets[f - 1];
       // 开/合封面时同步整本书的居中位移
       if (dir > 0 && f === 0) { book.classList.remove("closed"); book.style.setProperty("--tx", "0px"); speak("开刊啦 ✦ 第一页可以检索条目"); }
       if (dir < 0 && f === 1) { book.classList.add("closed"); book.style.setProperty("--tx", "-205px"); }
-      sfxFlip(true);
-      s.style.setProperty("--dur", dur + "ms");
-      cast.style.setProperty("--dur", dur + "ms");
+      // 连翻时只给首尾两下满声，中间几下用轻响——否则一秒内十来次纸张爆音
+      sfxFlip(dist === 1 || i === 0 || f === target - dir);
+      s.style.setProperty("--dur", stepDur + "ms");
+      cast.style.setProperty("--dur", stepDur + "ms");
       s.style.zIndex = 500;
       s.classList.add(dir > 0 ? "fwd" : "bwd");
       cast.classList.remove("on"); void cast.offsetWidth; cast.classList.add("on");
+      i++;
       s.addEventListener("animationend", () => {
         s.classList.remove("fwd", "bwd");
         s.classList.toggle("flipped", dir > 0);
@@ -460,9 +470,10 @@ body{font-family:"Noto Sans SC",sans-serif;background:#05060a;color:var(--paper)
       }, { once: true });
     };
     step();
+    return dist * stepDur;
   }
-  const next = () => flipTo(f + 1, 950);
-  const prev = () => flipTo(f - 1, 820);
+  const next = () => flipTo(f + 1);
+  const prev = () => flipTo(f - 1);
   layout();
 
   // ── 交互：点书页翻面（避开输入框/按钮/链接/目录跳转行） ──
@@ -517,7 +528,9 @@ body{font-family:"Noto Sans SC",sans-serif;background:#05060a;color:var(--paper)
     suppressClick = true;
     const flip = p > .45 || (p > .15 && performance.now() - t0 < 220);
     const endQ = flip ? (dir > 0 ? 1 : 0) : (dir > 0 ? 0 : 1);
-    s.style.transition = "transform .42s cubic-bezier(.3,.1,.2,1)";
+    // 松手补间按「还剩多少角度」定时间：离终点越近收得越急，绝不让手指等满固定 420ms
+    const ms = Math.max(120, Math.min(340, Math.round(Math.abs(endQ - (dir > 0 ? p : 1 - p)) * 360)));
+    s.style.transition = `transform ${ms}ms cubic-bezier(.3,.1,.2,1)`;
     requestAnimationFrame(() => { s.style.transform = `rotateY(${-180 * endQ}deg)`; });
     let gone = false;
     const done = () => {
@@ -528,7 +541,7 @@ body{font-family:"Noto Sans SC",sans-serif;background:#05060a;color:var(--paper)
       sfxFlip(flip);
     };
     s.addEventListener("transitionend", done, { once: true });
-    setTimeout(done, 520);
+    setTimeout(done, ms + 180);
   });
 
   // ── 搜索：匹配后翻到对应页并高亮 ──
@@ -549,13 +562,12 @@ body{font-family:"Noto Sans SC",sans-serif;background:#05060a;color:var(--paper)
       .some(s => (s || "").toLowerCase().includes(v)));
     if (hit) {
       const target = Math.ceil(pageOf(hit.url) / 2);
-      const steps = Math.abs(target - f);
-      flipTo(target, 300);
+      const ms = flipTo(target);
       speak(`起锚，带你翻到「${hit.name}」那一页 🌊`);
       setTimeout(() => {
         const el = book.querySelector(`.entry[data-url=${JSON.stringify(hit.url)}]`);
         if (el) { el.classList.add("spot"); setTimeout(() => el.classList.remove("spot"), 2600); }
-      }, steps * 300 + 500);
+      }, ms + 420);
     }
   });
 
@@ -574,8 +586,7 @@ body{font-family:"Noto Sans SC",sans-serif;background:#05060a;color:var(--paper)
     if (!t) return;
     const page = Math.max(2, Math.min(pages.length - 1, Math.round(+t.dataset.jump) || 2));
     const target = Math.ceil(page / 2);
-    const steps = Math.abs(target - f);
-    flipTo(target, 300);
+    const ms = flipTo(target);
     // 落点高亮：即使目标页就在当前跨页（不翻页），也要给出反馈
     setTimeout(() => {
       const face = book.querySelector(`.sheet[data-k="${Math.floor(page / 2)}"] > .face.${page % 2 ? "back" : "front"}`);
@@ -586,7 +597,7 @@ body{font-family:"Noto Sans SC",sans-serif;background:#05060a;color:var(--paper)
         el.classList.add("spot");
         setTimeout(() => el.classList.remove("spot"), 2400);
       });
-    }, steps * 300 + 560);
+    }, ms + 480);
   });
 
   // ── 自适应缩放 ──
