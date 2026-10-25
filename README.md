@@ -6,6 +6,29 @@
 ![Dependencies](https://img.shields.io/badge/dependencies-none-green)
 ![Static](https://img.shields.io/badge/pure%20static-HTML%2FCSS%2FJS-orange)
 
+## 效果预览
+
+> 下面每张图都由仓库自带的演示 `config.js`（GitHub / MDN / 知乎 / Bilibili 等公开站点）渲染，**不含任何真实书签数据**。
+
+![翻开封面：左页卷首目录 + 检索框，右页索引条目带 favicon](assets/screenshots/02-contents.png)
+
+| 封面（杂志刊头，点击翻开） | 内页跨页（分组页眉 + 条目 + 访问热度） |
+|---|---|
+| ![封面](assets/screenshots/01-cover.png) | ![内页](assets/screenshots/03-entries.png) |
+
+桌宠（效果移植自 [dsh-pet](https://github.com/PC2005-cloud/dsh-pet)）：透明 webm 动画链驱动，会自己漫游，也会说话——
+
+| 碎碎念：每隔几分钟自己冒一句并自动配图 | 对话：右键「💬 对话」输入，按文本重合度选表情包 |
+|---|---|
+| ![碎碎念配图](assets/screenshots/04-pet-whisper.png) | ![对话配表情包](assets/screenshots/05-pet-chat.png) |
+
+物理手感（重力 / 反弹 / 摩擦 / 总力度 / 互撞 / 气泡字号 / 多开）全在页内 ✎ 抽屉的「桌宠」区，改完即时生效：
+
+![页内桌宠物理设置](assets/screenshots/06-pet-settings.png)
+
+> 截图里看不到的是动态部分：拖拽弹簧跟手、甩出去沿抛物线飞行、撞边反弹、落地 Q 弹压扁、双击弹弓、空中点击爆粒子加分——
+> 这些只能双击 `book.html` 亲自试（见下方快速开始），静态图表达不了。
+
 ## 特性
 
 - **零依赖纯静态**：单个 HTML + 一份 `config.js` + 桌宠素材文件夹，无框架、无构建、无外部库、无 CDN、无后端
@@ -35,6 +58,7 @@ starnavi-bookmarks/
 │   │   ├── webm/   # 106 段 640×360 透明动画（文件名 = 动画名 = 配置里的池子项）
 │   │   ├── memes/  # 27 张表情包 PNG（对话 / 碎碎念配图）
 │   │   └── pic/    # 拖拽光标 + 通知图标
+│   ├── screenshots/  # 本文档的预览图（页面不引用，删掉不影响运行）
 │   └── whale-girl.png  # 旧版静态立绘，页面已不再使用，仅留档
 ├── LICENSE
 └── README.md
